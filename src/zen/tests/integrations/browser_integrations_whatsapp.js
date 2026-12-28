@@ -23,26 +23,31 @@ function chatRow({ name, text, unread }, index) {
       ? ""
       : `<span data-testid="icon-unread-count">${unread}</span>`;
   return `
-    <div data-chatlist-index="${index}">
+    <div role="row"><div data-chatlist-index="${index}">
       <span title="${name}">${name}</span>
       <span data-testid="chat-list-timestamp">12:30 PM</span>
       <div data-testid="cell-frame-secondary">
         <div>${text}</div><div>${count}</div>
       </div>
-    </div>`;
+    </div></div>`;
 }
 
 /**
  * Opens a pinned tab with a chat list that only draws the rows around where it
- * is scrolled to, like WhatsApp's. The page's title says which row was clicked.
+ * is scrolled to, like WhatsApp's. A search was left open in it, and the page's
+ * title says which row was clicked.
  */
 async function openChatList(chats, userContextId = 0) {
   const html = `
-    <div id="pane-side" style="height: 100px; overflow: auto">
-      <div style="height: 5000px"></div>
+    <div id="side">
+      <input value="Dana">
+      <div id="pane-side" style="height: 100px; overflow: auto">
+        <div style="height: 5000px"></div>
+      </div>
     </div>
     <script>
-      const rows = ${JSON.stringify(chats)}.map(${chatRow});
+      const chats = ${JSON.stringify(chats)};
+      let rows = [chats.at(-1)].map(${chatRow});
       const list = document.getElementById("pane-side");
       list.onscroll = () => {
         const first = Math.floor(list.scrollTop / 50);
@@ -50,7 +55,10 @@ async function openChatList(chats, userContextId = 0) {
           .slice(first, first + 12)
           .join("");
       };
-      list.onscroll();
+      document.querySelector("input").oninput = () => setTimeout(() => {
+        rows = chats.map(${chatRow});
+        list.onscroll();
+      }, 400);
       list.onclick = ({ target }) => {
         document.title = target.parentNode.dataset.chatlistIndex;
       };

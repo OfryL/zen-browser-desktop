@@ -2,10 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-const lazy = {};
-ChromeUtils.defineESModuleGetters(lazy, {
-  setTimeout: "resource://gre/modules/Timer.sys.mjs",
-});
+import { setTimeout } from "resource://gre/modules/Timer.sys.mjs";
 
 /** Enough for the latest five below the three that can be pinned on top. */
 const MIN_CHATS = 8;
@@ -62,7 +59,7 @@ export class ZenWhatsAppChild extends JSWindowActorChild {
 
   get #rows() {
     return Array.from(
-      this.document.querySelectorAll("#pane-side [data-chatlist-index]")
+      this.document.querySelectorAll("#pane-side [role=row]:has(span[title])")
     );
   }
 
@@ -72,12 +69,16 @@ export class ZenWhatsAppChild extends JSWindowActorChild {
    */
   async #read() {
     const list = this.document.getElementById("pane-side");
+    const search = this.document.querySelector("#side input");
     // A hidden page is behind with its drawing until its tab is hovered, and
     // the list only draws the rows around where it is scrolled to.
     for (let i = 0; list && this.document.hidden && i < 10; i++) {
+      // A search that was left open is closed. Its results stay for a moment.
+      const wait = search?.value ? 1000 : 200;
+      search?.setUserInput("");
       list.scrollTop = 0;
-      await new Promise(resolve => lazy.setTimeout(resolve, 200));
-      if (this.#rows[0]?.dataset.chatlistIndex === "0") {
+      await new Promise(resolve => setTimeout(resolve, wait));
+      if (this.#rows[0]?.querySelector('[data-chatlist-index="0"]')) {
         break;
       }
     }
@@ -94,10 +95,7 @@ export class ZenWhatsAppChild extends JSWindowActorChild {
   #open(chat) {
     const rows = this.#rows.filter(row => chatOf(row).sender === chat.sender);
     // Two chats can go by the same name.
-    const row =
-      rows.length > 1
-        ? rows.find(other => chatOf(other).title === chat.title)
-        : rows[0];
+    const row = rows.find(r => chatOf(r).title === chat.title) ?? rows[0];
     const name = row?.querySelector("span[title]");
     for (const type of ["mousedown", "mouseup", "click"]) {
       name?.dispatchEvent(
