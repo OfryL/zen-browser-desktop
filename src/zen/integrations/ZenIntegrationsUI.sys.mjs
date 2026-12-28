@@ -108,11 +108,8 @@ export class ZenIntegrationsUI extends ZenUIComponent {
   #tab = null;
   #integration = null;
   #nextTab = null;
-  /**
-   * The items the open panel lists, which then stay put until it closes even
-   * when a refresh replaces the manager's.
-   */
-  #items = [];
+  /** Whether the open panel lists items, which then stay put until it closes. */
+  #showsItems = false;
   #hoveredTab = null;
   #showTimer = null;
   #hideTimer = null;
@@ -198,23 +195,11 @@ export class ZenIntegrationsUI extends ZenUIComponent {
     this.updatePills();
     if (
       this.isOpen &&
-      this.#integration?.contextKey === contextKey &&
-      this.#canRedraw
+      !this.#showsItems &&
+      this.#integration?.contextKey === contextKey
     ) {
       this.#render();
     }
-  }
-
-  /**
-   * Whether the open panel may be drawn again without moving a row from
-   * under the pointer. What a running tab holds is read as the pointer
-   * arrives, which can take until just after the panel opened.
-   */
-  get #canRedraw() {
-    return (
-      !this.#items.length ||
-      (this.#integration.constructor.readsTab && !this.#panel.matches(":hover"))
-    );
   }
 
   // Pills on Essentials and sublabels on pinned tabs
@@ -840,8 +825,10 @@ export class ZenIntegrationsUI extends ZenUIComponent {
     }
     this.#cancelHide();
     const integration = this.manager.integrationFor(tab);
-    if (integration.constructor.readsTab) {
-      this.manager.refresh(integration, { force: true });
+    if (integration.kind === "chats" && this.#tab !== tab) {
+      // These are not polled, and take a moment to read.
+      this.manager.invalidate(integration.contextKey);
+      this.manager.refresh(integration);
     }
     if (this.isOpen) {
       if (this.#tab !== tab) {
@@ -1073,7 +1060,8 @@ export class ZenIntegrationsUI extends ZenUIComponent {
   }
 
   #itemFor(element) {
-    return this.#items[Number(element?.dataset.index)];
+    const index = Number(element?.dataset.index);
+    return this.manager.status(this.#integration.contextKey).items[index];
   }
 
   // Rendering
@@ -1110,7 +1098,7 @@ export class ZenIntegrationsUI extends ZenUIComponent {
     const provider = integration.displayName;
 
     const active = this.manager.isActive(integration);
-    this.#items = active ? status.items : [];
+    this.#showsItems = active && !!status.items.length;
     const compose = this.#panel.querySelector(".zen-integrations-compose");
     compose.hidden = !integration.composeUrl || !active;
     this.#panel.querySelector(".zen-integrations-settings").hidden =
@@ -1187,9 +1175,9 @@ export class ZenIntegrationsUI extends ZenUIComponent {
     return {
       events: this.#renderEvents,
       messages: this.#renderMessages,
+      chats: this.#renderMessages,
       pages: this.#renderPages,
       files: this.#renderPages,
-      chats: this.#renderChats,
       pull: this.#renderPull,
     };
   }
@@ -1261,14 +1249,31 @@ export class ZenIntegrationsUI extends ZenUIComponent {
       const row = this.#element("button", "zen-integrations-mail");
       row.dataset.action = "open";
       row.dataset.index = index;
-      row.appendChild(
-        this.#messageHeader(item.sender || item.senderEmail, item.time, now)
+      const header = this.#element("div", "zen-integrations-mail-header");
+      header.appendChild(
+        this.#element(
+          "span",
+          "zen-integrations-mail-sender",
+          item.sender || item.senderEmail
+        )
       );
+      if (item.unread) {
+        header.appendChild(
+          this.#element("span", "zen-integrations-chip", item.unread)
+        );
+      }
+      const age = this.#element("span", "zen-integrations-mail-age", item.age);
+      if (!item.age) {
+        this.document.l10n.setAttributes(age, ...ageOf(item.time, now));
+      }
+      header.appendChild(age);
+      row.appendChild(header);
       const subject = this.#element(
         "span",
         "zen-integrations-mail-subject",
         item.title
       );
+      subject.dir = "auto";
       if (!item.title) {
         this.document.l10n.setAttributes(
           subject,
@@ -1281,67 +1286,6 @@ export class ZenIntegrationsUI extends ZenUIComponent {
           this.#element("span", "zen-integrations-mail-snippet", item.snippet)
         );
       }
-      list.appendChild(row);
-    });
-    body.appendChild(list);
-  }
-
-  #messageHeader(sender, time, now) {
-    const header = this.#element("div", "zen-integrations-mail-header");
-    header.appendChild(
-      this.#element("span", "zen-integrations-mail-sender", sender)
-    );
-    const age = this.#element("span", "zen-integrations-mail-age");
-    this.document.l10n.setAttributes(age, ...ageOf(time, now));
-    header.appendChild(age);
-    return header;
-  }
-
-  #renderChats(body, items) {
-    const now = Date.now();
-    const list = this.#element("div", "zen-integrations-messages");
-    items.forEach((item, index) => {
-      const row = this.#element(
-        "button",
-        "zen-integrations-mail zen-integrations-chat"
-      );
-      row.dataset.action = "open";
-      row.dataset.index = index;
-      const header = this.#messageHeader(item.title, item.time, now);
-      header.firstChild.dir = "auto";
-      row.appendChild(header);
-
-      const line = this.#element("div", "zen-integrations-chat-line");
-      const text = this.#element("span", "zen-integrations-chat-text");
-      line.appendChild(text);
-      const args = { unread: item.unread };
-      if (item.text) {
-        // The message sets the direction, whatever script the sender's name
-        // before it is in.
-        text.dir = "auto";
-        if (item.author) {
-          text.append(this.#element("bdi", "", item.author), " ");
-        }
-        text.append(item.text);
-        const count = this.#element(
-          "span",
-          "zen-integrations-chat-count",
-          item.unread
-        );
-        this.document.l10n.setAttributes(
-          count,
-          "zen-integrations-chat-count",
-          args
-        );
-        line.appendChild(count);
-      } else {
-        this.document.l10n.setAttributes(
-          text,
-          "zen-integrations-chat-unread",
-          args
-        );
-      }
-      row.appendChild(line);
       list.appendChild(row);
     });
     body.appendChild(list);

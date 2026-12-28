@@ -37,4 +37,3 @@ support-files = [
 ["browser_integrations_panel.js"]
 
 ["browser_integrations_whatsapp.js"]
-support-files = ["whatsapp_page.html"]

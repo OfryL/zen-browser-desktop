@@ -45,14 +45,6 @@ export class nsZenIntegration {
   static alwaysOn = false;
 
   /**
-   * An integration that reads its items from the running tab instead of
-   * fetching them. They are read whenever the tab is hovered, not on a
-   * timer, and only held in memory: the tab has them already, and what a
-   * page keeps to itself should not end up in a file.
-   */
-  static readsTab = false;
-
-  /**
    * @param {nsIURI} _uri - The tab's pinned or current URL.
    * @returns {boolean} Whether this provider handles the tab.
    */

@@ -91,7 +91,6 @@ let JSWINDOWACTORS = {
       esModuleURI: "resource:///actors/ZenWhatsAppChild.sys.mjs",
     },
     matches: ["https://web.whatsapp.com/*"],
-    messageManagerGroups: ["browsers"],
     safeForUntrustedWebProcess: true,
     enablePreference: "zen.integrations.whatsapp.enabled",
   },

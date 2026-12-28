@@ -15,7 +15,6 @@ EXTRA_JS_MODULES.zen.integrations += [
     "providers/ZenGmailFeed.sys.mjs",
     "providers/ZenGoogleCalendarAgenda.sys.mjs",
     "providers/ZenNotionApi.sys.mjs",
-    "providers/ZenWhatsAppChats.sys.mjs",
     "ZenIntegration.sys.mjs",
     "ZenIntegrationsManager.sys.mjs",
     "ZenIntegrationsUI.sys.mjs",

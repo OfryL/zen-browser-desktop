@@ -8,24 +8,19 @@ ChromeUtils.defineESModuleGetters(this, {
     "resource:///modules/zen/integrations/ZenIntegrationsManager.sys.mjs",
   ZenLiveFoldersManager:
     "resource:///modules/zen/ZenLiveFoldersManager.sys.mjs",
-  chatNames: "resource:///modules/zen/integrations/ZenWhatsAppChats.sys.mjs",
   findAccountEmail:
     "resource:///modules/zen/integrations/ZenGoogleCalendarAgenda.sys.mjs",
-  isUnreadChat: "resource:///modules/zen/integrations/ZenWhatsAppChats.sys.mjs",
   messageIdOf: "resource:///modules/zen/integrations/ZenGmailFeed.sys.mjs",
   nsZenGoogleCalendarIntegration:
     "resource:///modules/zen/integrations/GoogleCalendarIntegration.sys.mjs",
   nsZenIntegration:
     "resource:///modules/zen/integrations/ZenIntegration.sys.mjs",
-  nsZenWhatsAppIntegration:
-    "resource:///modules/zen/integrations/WhatsAppIntegration.sys.mjs",
   parseEvents:
     "resource:///modules/zen/integrations/ZenGoogleCalendarAgenda.sys.mjs",
   parseInboxFeed: "resource:///modules/zen/integrations/ZenGmailFeed.sys.mjs",
   parseRecentFiles: "resource:///modules/zen/integrations/ZenFigmaApi.sys.mjs",
   parseRecentPages: "resource:///modules/zen/integrations/ZenNotionApi.sys.mjs",
   pullItem: "resource:///modules/zen/integrations/ZenGithubPulls.sys.mjs",
-  rowOfChat: "resource:///modules/zen/integrations/ZenWhatsAppChats.sys.mjs",
   workspacesOf: "resource:///modules/zen/integrations/ZenNotionApi.sys.mjs",
   sinon: "resource://testing-common/Sinon.sys.mjs",
 });
@@ -336,10 +331,6 @@ function addNotionTab(url = "https://app.notion.com/", options) {
 }
 
 function addFigmaTab(url = "https://www.figma.com/files/recent", options) {
-  return addIntegrationTab(url, options);
-}
-
-function addWhatsAppTab(url = "https://web.whatsapp.com/", options) {
   return addIntegrationTab(url, options);
 }
 
