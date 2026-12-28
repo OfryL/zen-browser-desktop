@@ -37,6 +37,10 @@ const providers = [
     module: "nsZenFigmaIntegration",
   },
   {
+    path: "resource:///modules/zen/integrations/WhatsAppIntegration.sys.mjs",
+    module: "nsZenWhatsAppIntegration",
+  },
+  {
     path: "resource:///modules/zen/integrations/GithubPullIntegration.sys.mjs",
     module: "nsZenGithubPullIntegration",
   },
@@ -53,6 +57,8 @@ class nsZenIntegrationsManager extends nsZenProviderManager {
   #inFlight = new Map();
   /** Bumped per context when its cached items stop being wanted. */
   #generations = new Map();
+  /** What was read from tabs, which is never written to the profile. */
+  #unsavedContexts = {};
 
   integrations = new Map();
 
@@ -91,6 +97,7 @@ class nsZenIntegrationsManager extends nsZenProviderManager {
     this.#task.stop();
     this.#task = null;
     this.saveState(false);
+    this.#unsavedContexts = {};
     this.integrations.clear();
     super.uninit();
     this.#initialized = false;
@@ -173,7 +180,7 @@ class nsZenIntegrationsManager extends nsZenProviderManager {
   optOut(type) {
     Services.prefs.setBoolPref(`zen.integrations.${type}.enabled`, false);
     Services.prefs.setBoolPref(`zen.integrations.${type}.prompted`, true);
-    for (const contextKey of Object.keys(this.storedState?.contexts ?? {})) {
+    for (const contextKey of Object.keys(this.#contextsOf(type) ?? {})) {
       if (contextKey.startsWith(`${type}:`)) {
         this.invalidate(contextKey);
       }
@@ -302,8 +309,14 @@ class nsZenIntegrationsManager extends nsZenProviderManager {
 
   // Per-context state
   // -----------------
+  #contextsOf(type) {
+    return this.registry.get(type)?.readsTab
+      ? this.#unsavedContexts
+      : this.storedState?.contexts;
+  }
+
   #context(contextKey) {
-    const contexts = this.storedState.contexts;
+    const contexts = this.#contextsOf(contextKey.split(":")[0]);
     contexts[contextKey] ||= {
       config: {},
       items: [],
@@ -369,7 +382,9 @@ class nsZenIntegrationsManager extends nsZenProviderManager {
       if (this.#inFlight.get(contextKey) === promise) {
         this.#inFlight.delete(contextKey);
       }
-      this.saveState();
+      if (!integration.constructor.readsTab) {
+        this.saveState();
+      }
       this.#notify(contextKey);
     });
     this.#inFlight.set(contextKey, promise);
@@ -423,6 +438,7 @@ class nsZenIntegrationsManager extends nsZenProviderManager {
         if (
           !integration ||
           seen.has(integration.contextKey) ||
+          integration.constructor.readsTab ||
           (onlyAlwaysOn && !integration.constructor.alwaysOn)
         ) {
           continue;

@@ -40,3 +40,9 @@
 
 - name: zen.integrations.figma.prompted
   value: false
+
+- name: zen.integrations.whatsapp.enabled
+  value: true
+
+- name: zen.integrations.whatsapp.prompted
+  value: false

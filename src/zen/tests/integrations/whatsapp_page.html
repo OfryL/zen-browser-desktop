@@ -1,0 +1,101 @@
+<!doctype html>
+<!-- Any copyright is dedicated to the Public Domain.
+     https://creativecommons.org/publicdomain/zero/1.0/ -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Stand-in for WhatsApp Web</title>
+    <style>
+      #pane-side {
+        height: 300px;
+        width: 400px;
+        overflow: auto;
+      }
+      #pane-side > div {
+        position: relative;
+      }
+      [role="row"] {
+        position: absolute;
+        height: 50px;
+      }
+    </style>
+  </head>
+  <body>
+    <script>
+      "use strict";
+
+      const ROW_HEIGHT = 50;
+
+      let shownRows = [];
+      /** The titles of the chats that were clicked. */
+      window.opened = [];
+
+      /** Shows the main screen with these rows in its chat list. */
+      window.showChats = rows => {
+        shownRows = rows;
+        document.body.innerHTML =
+          '<div id="side"><div id="pane-side"><div role="grid"></div></div></div>';
+        const pane = document.getElementById("pane-side");
+        pane.firstChild.style.height = `${rows.length * ROW_HEIGHT}px`;
+        pane.addEventListener("scroll", () => drawAfter(3));
+        drawRows();
+      };
+
+      // Like the real list, this one draws nothing but the rows in view, and
+      // those only some frames after it scrolled.
+      function drawAfter(frames) {
+        requestAnimationFrame(() =>
+          frames ? drawAfter(frames - 1) : drawRows()
+        );
+      }
+
+      function drawRows() {
+        const pane = document.getElementById("pane-side");
+        const first = Math.floor(pane.scrollTop / ROW_HEIGHT);
+        const end = first + pane.clientHeight / ROW_HEIGHT;
+        pane.firstChild.replaceChildren(
+          ...shownRows.map(drawRow).slice(first, end)
+        );
+      }
+
+      function drawRow(
+        { title, count, status = "", opensOn = "click" },
+        index
+      ) {
+        const row = document.createElement("div");
+        row.setAttribute("role", "row");
+        row.style.top = `${index * ROW_HEIGHT}px`;
+        row.innerHTML =
+          `<div><span title="${title}" dir="auto">${title}</span>${status}` +
+          (count
+            ? `<span data-testid="icon-unread-count"><span>${count}</span></span>`
+            : "") +
+          "</div>";
+        row.firstChild.addEventListener(opensOn, () =>
+          window.opened.push(title)
+        );
+        return row;
+      }
+
+      /** Fills the database with these rows, by table. */
+      window.storeChats = tables =>
+        new Promise((resolve, reject) => {
+          indexedDB.deleteDatabase("model-storage");
+          const request = indexedDB.open("model-storage", 7);
+          request.onupgradeneeded = () => {
+            for (const name of ["chat", "contact", "group-metadata"]) {
+              const table = request.result.createObjectStore(name, {
+                keyPath: "id",
+              });
+              tables[name]?.forEach(row => table.add(row));
+            }
+          };
+          request.onsuccess = () => {
+            request.result.close();
+            resolve();
+          };
+          request.onerror = () => reject(request.error);
+        });
+    </script>
+  </body>
+</html>

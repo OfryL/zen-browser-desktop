@@ -86,6 +86,15 @@ let JSWINDOWACTORS = {
     safeForUntrustedWebProcess: true,
     enablePreference: "zen.view.drag-window-from-content",
   },
+  ZenWhatsApp: {
+    child: {
+      esModuleURI: "resource:///actors/ZenWhatsAppChild.sys.mjs",
+    },
+    matches: ["https://web.whatsapp.com/*"],
+    messageManagerGroups: ["browsers"],
+    safeForUntrustedWebProcess: true,
+    enablePreference: "zen.integrations.whatsapp.enabled",
+  },
 };
 
 if (!Services.appinfo.inSafeMode) {

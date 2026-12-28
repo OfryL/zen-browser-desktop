@@ -107,6 +107,7 @@ zen-settings-window-integrations-calendar = Today’s events on Google Calendar 
 zen-settings-window-integrations-gmail = Unread mail on Gmail tabs
 zen-settings-window-integrations-notion = Recent pages on Notion tabs
 zen-settings-window-integrations-figma = Recent files on Figma tabs
+zen-settings-window-integrations-whatsapp = Unread chats on WhatsApp tabs
 zen-settings-window-spaces-header = Spaces
 zen-settings-window-spaces-sync-pinned-only = Only sync pinned tabs between windows
 zen-settings-window-spaces-force-container = Switch to the space where a container is set as default when opening container tabs

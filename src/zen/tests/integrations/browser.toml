@@ -13,6 +13,8 @@ prefs = [
   "zen.integrations.notion.prompted=true",
   "zen.integrations.figma.enabled=true",
   "zen.integrations.figma.prompted=true",
+  "zen.integrations.whatsapp.enabled=true",
+  "zen.integrations.whatsapp.prompted=true",
   "zen.integrations.hover-delay=50",
   "zen.integrations.poll-interval=600000",
 ]
@@ -33,3 +35,6 @@ support-files = [
 ["browser_integrations_notion.js"]
 
 ["browser_integrations_panel.js"]
+
+["browser_integrations_whatsapp.js"]
+support-files = ["whatsapp_page.html"]

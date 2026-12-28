@@ -108,8 +108,11 @@ export class ZenIntegrationsUI extends ZenUIComponent {
   #tab = null;
   #integration = null;
   #nextTab = null;
-  /** Whether the open panel lists items, which then stay put until it closes. */
-  #showsItems = false;
+  /**
+   * The items the open panel lists, which then stay put until it closes even
+   * when a refresh replaces the manager's.
+   */
+  #items = [];
   #hoveredTab = null;
   #showTimer = null;
   #hideTimer = null;
@@ -195,11 +198,23 @@ export class ZenIntegrationsUI extends ZenUIComponent {
     this.updatePills();
     if (
       this.isOpen &&
-      !this.#showsItems &&
-      this.#integration?.contextKey === contextKey
+      this.#integration?.contextKey === contextKey &&
+      this.#canRedraw
     ) {
       this.#render();
     }
+  }
+
+  /**
+   * Whether the open panel may be drawn again without moving a row from
+   * under the pointer. What a running tab holds is read as the pointer
+   * arrives, which can take until just after the panel opened.
+   */
+  get #canRedraw() {
+    return (
+      !this.#items.length ||
+      (this.#integration.constructor.readsTab && !this.#panel.matches(":hover"))
+    );
   }
 
   // Pills on Essentials and sublabels on pinned tabs
@@ -824,6 +839,10 @@ export class ZenIntegrationsUI extends ZenUIComponent {
       return;
     }
     this.#cancelHide();
+    const integration = this.manager.integrationFor(tab);
+    if (integration.constructor.readsTab) {
+      this.manager.refresh(integration, { force: true });
+    }
     if (this.isOpen) {
       if (this.#tab !== tab) {
         this.show(tab);
@@ -1054,8 +1073,7 @@ export class ZenIntegrationsUI extends ZenUIComponent {
   }
 
   #itemFor(element) {
-    const index = Number(element?.dataset.index);
-    return this.manager.status(this.#integration.contextKey).items[index];
+    return this.#items[Number(element?.dataset.index)];
   }
 
   // Rendering
@@ -1092,7 +1110,7 @@ export class ZenIntegrationsUI extends ZenUIComponent {
     const provider = integration.displayName;
 
     const active = this.manager.isActive(integration);
-    this.#showsItems = active && !!status.items.length;
+    this.#items = active ? status.items : [];
     const compose = this.#panel.querySelector(".zen-integrations-compose");
     compose.hidden = !integration.composeUrl || !active;
     this.#panel.querySelector(".zen-integrations-settings").hidden =
@@ -1171,6 +1189,7 @@ export class ZenIntegrationsUI extends ZenUIComponent {
       messages: this.#renderMessages,
       pages: this.#renderPages,
       files: this.#renderPages,
+      chats: this.#renderChats,
       pull: this.#renderPull,
     };
   }
@@ -1242,18 +1261,9 @@ export class ZenIntegrationsUI extends ZenUIComponent {
       const row = this.#element("button", "zen-integrations-mail");
       row.dataset.action = "open";
       row.dataset.index = index;
-      const header = this.#element("div", "zen-integrations-mail-header");
-      header.appendChild(
-        this.#element(
-          "span",
-          "zen-integrations-mail-sender",
-          item.sender || item.senderEmail
-        )
+      row.appendChild(
+        this.#messageHeader(item.sender || item.senderEmail, item.time, now)
       );
-      const age = this.#element("span", "zen-integrations-mail-age");
-      this.document.l10n.setAttributes(age, ...ageOf(item.time, now));
-      header.appendChild(age);
-      row.appendChild(header);
       const subject = this.#element(
         "span",
         "zen-integrations-mail-subject",
@@ -1271,6 +1281,67 @@ export class ZenIntegrationsUI extends ZenUIComponent {
           this.#element("span", "zen-integrations-mail-snippet", item.snippet)
         );
       }
+      list.appendChild(row);
+    });
+    body.appendChild(list);
+  }
+
+  #messageHeader(sender, time, now) {
+    const header = this.#element("div", "zen-integrations-mail-header");
+    header.appendChild(
+      this.#element("span", "zen-integrations-mail-sender", sender)
+    );
+    const age = this.#element("span", "zen-integrations-mail-age");
+    this.document.l10n.setAttributes(age, ...ageOf(time, now));
+    header.appendChild(age);
+    return header;
+  }
+
+  #renderChats(body, items) {
+    const now = Date.now();
+    const list = this.#element("div", "zen-integrations-messages");
+    items.forEach((item, index) => {
+      const row = this.#element(
+        "button",
+        "zen-integrations-mail zen-integrations-chat"
+      );
+      row.dataset.action = "open";
+      row.dataset.index = index;
+      const header = this.#messageHeader(item.title, item.time, now);
+      header.firstChild.dir = "auto";
+      row.appendChild(header);
+
+      const line = this.#element("div", "zen-integrations-chat-line");
+      const text = this.#element("span", "zen-integrations-chat-text");
+      line.appendChild(text);
+      const args = { unread: item.unread };
+      if (item.text) {
+        // The message sets the direction, whatever script the sender's name
+        // before it is in.
+        text.dir = "auto";
+        if (item.author) {
+          text.append(this.#element("bdi", "", item.author), " ");
+        }
+        text.append(item.text);
+        const count = this.#element(
+          "span",
+          "zen-integrations-chat-count",
+          item.unread
+        );
+        this.document.l10n.setAttributes(
+          count,
+          "zen-integrations-chat-count",
+          args
+        );
+        line.appendChild(count);
+      } else {
+        this.document.l10n.setAttributes(
+          text,
+          "zen-integrations-chat-unread",
+          args
+        );
+      }
+      row.appendChild(line);
       list.appendChild(row);
     });
     body.appendChild(list);

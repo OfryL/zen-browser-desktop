@@ -40,6 +40,8 @@ zen-integrations-menu-disable-pages =
     .label = Turn Off Page Previews
 zen-integrations-menu-disable-files =
     .label = Turn Off File Previews
+zen-integrations-menu-disable-chats =
+    .label = Turn Off Chat Previews
 # Variables:
 #   $provider (String): the service, for example "Google Calendar"
 zen-integrations-prompt-events = See your upcoming { $provider } events when you hover this tab.
@@ -52,6 +54,9 @@ zen-integrations-prompt-pages = See your recent { $provider } pages when you hov
 # Variables:
 #   $provider (String): the service, for example "Figma"
 zen-integrations-prompt-files = See your recent { $provider } files when you hover this tab.
+# Variables:
+#   $provider (String): the service, for example "WhatsApp"
+zen-integrations-prompt-chats = See your unread { $provider } chats when you hover this tab.
 zen-integrations-prompt-enable =
     .label = Enable
 zen-integrations-prompt-dismiss =
@@ -69,6 +74,10 @@ zen-integrations-sign-in-pages = Sign in to { $provider } in this tab to see you
 # Variables:
 #   $provider (String): the service, for example "Figma"
 zen-integrations-sign-in-files = Sign in to { $provider } in this tab to see your files here.
+# Shown while the tab is not loaded, signed out or locked.
+# Variables:
+#   $provider (String): the service, for example "WhatsApp"
+zen-integrations-sign-in-chats = Open { $provider } in this tab to see your unread chats here.
 # Variables:
 #   $provider (String): the service, for example "Google Calendar"
 zen-integrations-open-button =
@@ -85,11 +94,15 @@ zen-integrations-failed-pages = Couldn’t read your { $provider } pages.
 # Variables:
 #   $provider (String): the service, for example "Figma"
 zen-integrations-failed-files = Couldn’t read your { $provider } files.
+# Variables:
+#   $provider (String): the service, for example "WhatsApp"
+zen-integrations-failed-chats = Couldn’t read your { $provider } chats.
 zen-integrations-retry =
     .label = Try again
 zen-integrations-empty-messages = No unread mail
 zen-integrations-empty-pages = No recent pages
 zen-integrations-empty-files = No recent files
+zen-integrations-empty-chats = No unread chats
 
 ## A pull request's state and checks
 
@@ -98,6 +111,18 @@ zen-integrations-pull-open = Open
 zen-integrations-pull-merged = Merged
 zen-integrations-pull-closed = Closed
 zen-integrations-mail-no-subject = (No subject)
+# Variables:
+#   $unread (Number): unread messages in one chat
+zen-integrations-chat-unread =
+    { $unread ->
+        [one] { $unread } unread message
+       *[other] { $unread } unread messages
+    }
+# The number of unread messages next to a chat, read out in full.
+# Variables:
+#   $unread (Number): unread messages in one chat
+zen-integrations-chat-count =
+    .aria-label = { zen-integrations-chat-unread }
 # Variables:
 #   $minutes (Number): minutes since the message arrived
 zen-integrations-age-minutes = { $minutes }m

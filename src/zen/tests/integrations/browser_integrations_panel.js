@@ -751,6 +751,115 @@ add_task(async function test_panel_shows_files() {
   await closePanel();
 });
 
+add_task(async function test_panel_shows_chats() {
+  const ui = gZenIntegrationsUI;
+  const tab = addWhatsAppTab();
+  const integration = ZenIntegrationsManager.integrationFor(tab);
+  const sandbox = sinon.createSandbox();
+  registerCleanupFunction(() => sandbox.restore());
+  registerCleanupFunction(() => forgetContext(integration.contextKey));
+
+  const group = {
+    id: "1203@g.us",
+    title: "Weekend hike",
+    author: "Omer:",
+    text: "I can drive",
+    unread: 12,
+    time: inMinutes(-2).getTime(),
+  };
+  const person = {
+    id: "1@c.us",
+    title: "Dana",
+    author: "",
+    text: "",
+    unread: 1,
+    time: inMinutes(-3).getTime(),
+  };
+  const fetchStub = sandbox.stub(integration, "fetchItems");
+  fetchStub.resolves([group, person]);
+  const rows = () => ui.panel.querySelectorAll(".zen-integrations-chat");
+  await openPanelFor(tab);
+  await TestUtils.waitForCondition(
+    () => rows().length === 2,
+    "Hovering the tab reads its unread chats"
+  );
+  const [first, second] = rows();
+  Assert.equal(
+    first.querySelector(".zen-integrations-mail-sender").textContent,
+    "Weekend hike"
+  );
+  Assert.equal(
+    first.querySelector(".zen-integrations-mail-age").dataset.l10nId,
+    "zen-integrations-age-minutes"
+  );
+  Assert.equal(
+    first.querySelector(".zen-integrations-chat-text").textContent,
+    "Omer: I can drive"
+  );
+  Assert.equal(
+    first.querySelector("bdi").textContent,
+    "Omer:",
+    "The sender's name has no say in the direction of the message"
+  );
+  const count = first.querySelector(".zen-integrations-chat-count");
+  await TestUtils.waitForCondition(
+    () => count.getAttribute("aria-label") === "12 unread messages",
+    "The count is read out in full"
+  );
+  Assert.equal(count.textContent, "12");
+  Assert.equal(
+    second.querySelector(".zen-integrations-chat-text").dataset.l10nId,
+    "zen-integrations-chat-unread",
+    "Without a message to show, a chat says how many are unread"
+  );
+  Assert.ok(
+    !second.querySelector(".zen-integrations-chat-count"),
+    "And does not say it twice"
+  );
+  Assert.ok(
+    ui.panel.querySelector(".zen-integrations-compose").hidden,
+    "There is no new chat button"
+  );
+  Assert.equal(
+    document
+      .getElementById("zen-integrations-menu")
+      .querySelector('[data-action="disable"]').dataset.l10nId,
+    "zen-integrations-menu-disable-chats",
+    "The options menu speaks of chat previews"
+  );
+
+  // The events task's stub lives until the file ends.
+  gZenWorkspaces.switchTabIfNeeded.restore?.();
+  sandbox.stub(gZenWorkspaces, "switchTabIfNeeded").resolves();
+  const openStub = sandbox.stub(integration, "open");
+  EventUtils.synthesizeMouseAtCenter(second, { type: "mousemove" });
+  fetchStub.resolves([person]);
+  await ZenIntegrationsManager.refresh(integration, { force: true });
+  Assert.equal(rows().length, 2, "No row moves from under the pointer");
+  const hidden = BrowserTestUtils.waitForEvent(ui.panel, "popuphidden");
+  EventUtils.synthesizeMouseAtCenter(second, {});
+  await hidden;
+  await TestUtils.waitForCondition(
+    () => openStub.called,
+    "Clicking a chat opens it"
+  );
+  Assert.deepEqual(
+    openStub.firstCall.args,
+    [person, tab],
+    "The one that was on the row, though the chats have changed since"
+  );
+
+  fetchStub.resolves([]);
+  await openPanelFor(tab);
+  await TestUtils.waitForCondition(
+    () =>
+      ui.panel.querySelector(".zen-integrations-message-text")?.dataset
+        .l10nId === "zen-integrations-empty-chats",
+    "The next hover reads the chats again, however recent the last time was"
+  );
+  await closePanel();
+});
+
 add_task(async function test_panel_shows_a_pull_request() {
   const ui = gZenIntegrationsUI;
   const tab = addPullTab();
